@@ -49,7 +49,7 @@ export function PaginationComponent({
       <div className="flex items-center justify-between p-4 flex-wrap gap-2">
         {/* Row info */}
         <div className="text-muted-foreground text-sm">
-          Showing {pageIndex} of {totalRows} rows
+          Showing {pageIndex} of {totalRows} pages
         </div>
 
         {/* Pagination */}
@@ -57,7 +57,7 @@ export function PaginationComponent({
           {/* PageSize selector */}
           <div className="flex items-center space-x-2">
             <p className="text-sm w-max text-muted-foreground">
-              Rows per page:
+              Anime per page:
             </p>
             <Select
               value={pageSize.toString()}
