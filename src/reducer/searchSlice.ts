@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import type { AnimeType } from "@/type";
 import { createSlice, createAsyncThunk, type PayloadAction } from "@reduxjs/toolkit";
 import axios from "axios";
@@ -11,8 +10,9 @@ type SearchState = {
   limit: number;
   loading: boolean;
   error: string | null;
-  abortController: AbortController | null;
 };
+
+let controller: AbortController | null = null;
 
 const initialState: SearchState = {
   query: "",
@@ -22,40 +22,36 @@ const initialState: SearchState = {
   limit: 10,
   loading: false,
   error: null,
-  abortController: null,
 };
 
 export const fetchListAnime = createAsyncThunk<
   { data: AnimeType[]; totalPages: number },
-  { query: string; page: number; limit: number },
-  { state: { search: SearchState } }
->(
-  "search/fetchListAnime",
-  async ({ query, page, limit }, { getState, dispatch, rejectWithValue }) => {
-    const state = getState().search;
+  { query: string; page: number; limit: number }
+>("search/fetchListAnime", async ({ query, page, limit }, { rejectWithValue }) => {
 
-    if (state.abortController) {
-      state.abortController.abort();
-    }
-
-    const controller = new AbortController();
-    dispatch(setAbortController(controller));
-
-    try {
-      const res = await axios.get("https://api.jikan.moe/v4/anime", {
-        params: { q: query, page, limit },
-        signal: controller.signal,
-      });
-
-      return {
-        data: res.data.data,
-        totalPages: res.data.pagination.last_visible_page,
-      };
-    } catch (err: any) {
-      return rejectWithValue(err.message);
-    }
+  if (controller) {
+    controller.abort();
   }
-);
+
+  controller = new AbortController();
+
+  try {
+    const res = await axios.get("https://api.jikan.moe/v4/anime", {
+      params: { q: query, page, limit },
+      signal: controller.signal,
+    });
+
+    return {
+      data: res.data.data,
+      totalPages: res.data.pagination.last_visible_page,
+    };
+  } catch (err: any) {
+    if (axios.isCancel(err) || err.name === "CanceledError") {
+      return rejectWithValue("Request aborted");
+    }
+    return rejectWithValue(err.message);
+  }
+});
 
 const searchSlice = createSlice({
   name: "search",
@@ -71,9 +67,6 @@ const searchSlice = createSlice({
     setLimit(state, action: PayloadAction<number>) {
       state.limit = action.payload;
     },
-    setAbortController(state, action: PayloadAction<AbortController | null>) {
-      state.abortController = action.payload;
-    },
   },
   extraReducers: (builder) => {
     builder
@@ -85,17 +78,15 @@ const searchSlice = createSlice({
         state.loading = false;
         state.listAnime = action.payload.data;
         state.totalPages = action.payload.totalPages;
-        state.abortController = null;
       })
       .addCase(fetchListAnime.rejected, (state, action) => {
         if (action.payload !== "Request aborted") {
           state.loading = false;
           state.error = action.payload as string;
         }
-        state.abortController = null;
       });
   },
 });
 
-export const { setQuery, setPage, setLimit, setAbortController } = searchSlice.actions;
+export const { setQuery, setPage, setLimit } = searchSlice.actions;
 export default searchSlice.reducer;

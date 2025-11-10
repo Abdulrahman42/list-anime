@@ -27,12 +27,9 @@ const Search = () => {
   const debouncedQuery = useDebouncedValue(query, 250);
 
   useEffect(() => {
-    if (debouncedQuery.trim()) {
-      dispatch(fetchListAnime({ query: debouncedQuery, page: 1, limit }));
-    } else {
-      dispatch(fetchListAnime({ query: debouncedQuery, page, limit }));
-    }
+    dispatch(fetchListAnime({ query: debouncedQuery, page, limit }));
   }, [debouncedQuery, page, limit, dispatch]);
+
   return (
     <>
       <div className="p-4 max-w-4xl mx-auto flex-col items-start justify-start">
@@ -70,7 +67,7 @@ const Search = () => {
         </ul>
 
         <PaginationComponent
-          onPageChange={(naePage) => dispatch(setPage(naePage))}
+          onPageChange={(newPage) => dispatch(setPage(newPage))}
           pageIndex={page}
           totalRows={totalPages}
           pageSize={limit}
